@@ -1,0 +1,10 @@
+Fonts in this folder are licensed under the SIL Open Font License, Version 1.1
+https://openfontlicense.org
+
+IM Fell English, IM Fell English SC
+  Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
+EB Garamond
+  Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12)
+
+Latin subsets as distributed by Google Fonts. The fonts may be used, studied,
+modified and redistributed freely as long as they are not sold by themselves.

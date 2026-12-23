@@ -34,7 +34,7 @@ function syncClock() {
   const raw = audio.ctx.currentTime - performance.now() / 1000;
   if (clockOff === null || Math.abs(raw - clockOff) > 0.05) clockOff = raw; else clockOff += (raw - clockOff) * 0.04;
 }
-const latency = () => { const l = audio.ctx.outputLatency || audio.ctx.baseLatency || 0; return l > 0 && l < 0.4 ? l : 0; };
+const latency = () => { const l = audio.ctx.outputLatency || audio.ctx.baseLatency || 0; return (l > 0 && l < 0.4 ? l : 0) + 0.014; }; // 14 ms: look-ahead of the master compressor
 const heardBeat = (perfMs = performance.now()) => T.timeToBeat(ctxTimeAt(perfMs) - latency());
 const secs = beats => beats * 60 / T.bpmAt(S.beat);
 const nextBar = (lead = 1) => Math.ceil((S.beat + lead) / 4) * 4;
@@ -181,7 +181,7 @@ async function listen(site, first) {
     at(b, () => { if (S.phase === 'listen') { S.barStart = b; S.notes = shown ? notes : []; } });
     loops++; bar += 4;
   }
-  S.phase = 'idle'; S.notes = []; prompt(null);
+  S.phase = 'idle'; S.notes = []; prompt(null); ui.setBook(null);
   const right = (S.decision === 'dig') === (site.metal !== 'iron');
   if (loops <= 2 && right && !first && site.metal !== 'bone') { S.keen++; ui.judge('perfect', 0); S.keenNow = true; }
   if (S.keenNow && S.decision === 'dig') note('A keen ear.', 1500); S.keenNow = false;
@@ -266,7 +266,7 @@ async function finale() {
   for (let i = 0; i < 2; i++) {               // your own tune, twice, each time closer
     const b = bar, call = fresh(tune); S.phase = 'idle'; S.dial = 'call'; S.notes = call; S.barStart = b; singBar(b, call, 'bone', { gain: 1.2 });
     at(b + 3.9, () => { S.phase = 'hush'; S.dial = i ? 'silence' : 'answer'; S.barStart = b + 4; });
-    await untilBeat(b + 3.9); if (i) { audio.mute(4200); world.finale(3); }
+    await untilBeat(b + 3.9); if (i) { audio.mute(2700); world.finale(3); }
     await until(() => S.beat >= b + 8 || S.broke);
     if (S.broke) throw TAKEN;
     bar += 8;
@@ -366,6 +366,7 @@ function bot(now) {
   if (S.phase === 'sweep') { const n = Math.round(S.beat); if (S.beat >= n && n > botBeat && n > S.judged) { botBeat = n; if (!bad || Math.random() < 0.7) pressSweep(sideOf(n), n + j()); } }
   else if (S.phase === 'listen') { if (!botListen) botListen = S.beat + 6; else if (S.beat > botListen) { botListen = 0; if (S.metal === 'iron' && !bad) { pressListen(0, S.beat); pressListen(1, S.beat); } else pressListen(2, S.beat); } }
   else if (S.phase === 'answer') { for (const n of S.notes) if (!n.done && !n.bot && (!n.ghost || bad) && S.beat >= S.barStart + n.pos * 4) { n.bot = true; if (!bad || Math.random() < 0.6) pressAnswer(n.voice, S.barStart + n.pos * 4 + j()); } }
+  else if (S.phase === 'hush' && bad && S.beat > S.barStart + 1) press(0, now);
   else if (S.phase === 'free') { const s = Math.round((S.beat - S.barStart) * 4); if ([0, 3, 6, 10, 12].includes(s)) pressFree(s % 2, S.barStart + s / 4); }
 }
 window.__gt = { S, T, audio, world: () => world, result: null, errors: [] };

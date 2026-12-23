@@ -1,5 +1,7 @@
 // All authored content: rhythms, finds, words. Positions are 16th-note slots; L = low voice (left key), H = high voice (right key), g = ghost.
-const P = s => s.trim().split(/\s+/).map(t => ({ pos: parseInt(t) / 16, voice: t.includes('H') ? 1 : 0, ghost: t.includes('g') }));
+// Odd 16ths are swung to sit in the shuffle of the music.
+const slot = n => (n + (n % 2 ? 0.16 : 0)) / 16;
+const P = s => s.trim().split(/\s+/).map(t => ({ pos: slot(parseInt(t)), voice: t.includes('H') ? 1 : 0, ghost: t.includes('g') }));
 
 export const METALS = {
   silver: { motif: P('0L 6H 12H'), note: 'limps, and rings' },

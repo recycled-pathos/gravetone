@@ -158,3 +158,6 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden}
 .g-shop .u.sel{transform:translateY(-.25em);border-color:var(--amber);box-shadow:0 0 0 1px var(--amber),0 .4em 1.6em rgba(255,180,90,.25)}
 .g-shop .u.no{animation:shop-no .3s}@keyframes shop-no{25%{transform:translateX(-.35em)}75%{transform:translateX(.35em)}}
 .g-shop footer{grid-column:1/-1;text-align:center;font-size:1.2em;min-height:2em}
+.g-shop h3,.g-shop h4{margin:0!important}
+.g-shop .sale{padding:.9em 1.2em}.g-shop .sale h3{margin-bottom:.3em!important}.g-shop .f{padding:.24em 0;line-height:1.2}
+.g-shop .in{gap:1em 2em;inset:4vh max(4vw,calc(50vw - 33em)) 3vh}

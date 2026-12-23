@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-const METAL = { silver: 0xcfe3f2, iron: 0xb08a72, gold: 0xffc65a, bronze: 0xe0964a, bone: 0xe8dfc8, ghost: 0xc8402f };
+const METAL = { silver: 0xcfe3f2, iron: 0xb08a72, gold: 0xffc65a, bronze: 0xe0964a, bone: 0xe8dfc8, ghost: 0xc8402f, unknown: 0x6fe3c1 };
 const SITE_U = 1.5, SITE_AHEAD = 3.7, PACE = 0.72;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -124,7 +124,7 @@ const NAMES = ['grave_cross', 'grave_round', 'grave_slab', 'grave_obelisk', 'gra
 
 export async function createWorld(canvas, onProgress = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NoToneMapping; // ACES + sRGB happen in the final pass
   renderer.setClearColor(0x07090c);
   let pixelRatio = Math.min(1.5, window.devicePixelRatio || 1);
@@ -214,6 +214,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
         vec2 pd=(q-uPit.xy)/uPit.zw; float pr=pow(pow(abs(pd.x),4.)+pow(abs(pd.y),4.),.25)+(n3-.5)*.16;
         if(uSink>.01 && pr<sqrt(uSink)) discard;
         float bare=smoothstep(1.55,1.1,pr+(n2-.5)*.3);
+        float spk=.65*exp(-length(vViewPosition)*.07); n3=mix(.5,n3,spk); n2=mix(.5,n2,.35+spk);
         vec3 grassC=mix(vec3(.030,.048,.034),vec3(.085,.105,.062),n2)*(.6+.8*n1);
         vec3 mud=mix(vec3(.055,.042,.032),vec3(.15,.118,.088),n3*.6+n2*.4);
         vec3 stoneC=mix(vec3(.13,.125,.115),vec3(.24,.23,.21),smoothstep(.35,.75,n3));
@@ -221,7 +222,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
         diffuseColor.rgb=gc;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=mix(.95,.42,clamp(smoothstep(.55,.35,n1)*path+smoothstep(.62,.36,n3)*path*.5,0.,1.));`)
       .replace('#include <normal_fragment_maps>', `{ float e=.035; float h0=gh(q,path); vec2 g=vec2(gh(q+vec2(e,0.),path)-h0,gh(q+vec2(0.,e),path)-h0)/e;
-        g*=exp(-length(vViewPosition)*.06); vec3 wn=vec3(-g.x,0.,g.y)*.5; normal=normalize(normal+(viewMatrix*vec4(wn,0.)).xyz); }`)
+        g*=exp(-length(vViewPosition)*.06); vec3 wn=vec3(-g.x,0.,g.y)*.32; normal=normalize(normal+(viewMatrix*vec4(wn,0.)).xyz); }`)
       .replace('#include <emissivemap_fragment>', `
         { float r=length(vXZ-uRing.xy); float w=.05+uRing.z*.07; float x=(r-uRing.z)/w;
           float edge=exp(-x*x*(x>0.?3.:.8)); float trail=(1.-smoothstep(0.,uRing.z,r))*smoothstep(uRing.z*.2,uRing.z,r)*.22;
@@ -276,7 +277,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
       if (!m.isMesh) return;
       m.castShadow = !/item|lantern|detector|trowel|chapel|caller/.test(name); m.receiveShadow = !/item|chapel|lantern|detector/.test(name);
       const mt = m.material;
-      if (/item|lantern|detector|trowel/.test(name) && mt.isMeshStandardMaterial) { mt.envMap = env; mt.envMapIntensity = name === 'detector' ? 1 : 1.6; if (/lantern|detector/.test(name) && !mt.userData.dimmed) { mt.color.multiplyScalar(0.42); mt.userData.dimmed = true; } }
+      if (/item|lantern|detector|trowel/.test(name) && mt.isMeshStandardMaterial) { mt.envMap = env; mt.envMapIntensity = name === 'detector' ? 1 : name.startsWith('item_') ? 0.75 : 1.6; if (name.startsWith('item_')) mt.roughness = Math.max(0.3, mt.roughness); if (/lantern|detector/.test(name) && !mt.userData.dimmed) { mt.color.multiplyScalar(0.42); mt.userData.dimmed = true; } }
     });
     return outer;
   }
@@ -347,14 +348,14 @@ export async function createWorld(canvas, onProgress = () => {}) {
   };
   const pit = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1, 1.52, 8, 4, 8).translate(0, -0.5, 0), [pitMat, pitMat, new THREE.MeshBasicMaterial({ visible: false }), pitMat, pitMat, pitMat]); pit.visible = false; site.add(pit);
   const moundGeo = side => {
-    const g = new THREE.SphereGeometry(1, 40, 20, 0, 6.283, 0, 1.571), a = g.attributes.position;
-    for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), n = Math.sin(x * 3.1 + side * 2 + z * 1.7) * 0.1 + Math.sin(x * 7.3 - z * 5.1 + y * 6) * 0.045 + (Math.sin(i * 127.1) * 0.5) * 0.045 * (y > 0.05 && y < 0.97 ? 1 : 0); a.setXYZ(i, x * (1 + n), y * (0.85 + n * 1.6), z * (1 + n)); }
+    const g = new THREE.SphereGeometry(1, 80, 32, 0, 6.2832, 0, 1.571), a = g.attributes.position;
+    for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i), n = Math.sin(x * 3.1 + side * 2 + z * 1.7) * 0.11 + Math.sin(x * 19 + side) * Math.sin(z * 23 + x * 7) * 0.04 + Math.sin(x * 47 + z * 31) * Math.sin(z * 53 - x * 17) * 0.035; a.setXYZ(i, x * (1 + n), y * (0.85 + n * 1.6), z * (1 + n)); }
     g.computeVertexNormals(); return g;
   };
-  const bumpT = noise.clone(), moundMat = std(0x3a332b, 1, 0, { bumpMap: bumpT, bumpScale: 9 }), mounds = [-1, 1].map(s => { const m = new THREE.Mesh(moundGeo(s), moundMat); m.position.set(s * 1.32, -0.03, 0.05); m.receiveShadow = m.castShadow = true; m.scale.setScalar(0.001); site.add(m); return m; });
+  const bumpT = noise.clone(), moundMat = std(0x3a332b, 1, 0, { bumpMap: bumpT, bumpScale: 9 }), mounds = [-1, 1].map(s => { const m = new THREE.Mesh(moundGeo(s), moundMat); m.position.set(s * 1.5, -0.02, 0.02); m.receiveShadow = m.castShadow = true; m.scale.setScalar(0.001); site.add(m); return m; });
   const clods = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), std(0x40382f, 1), 230); bumpT.repeat.set(2, 1); bumpT.needsUpdate = true;
   { const o = new THREE.Object3D();
-    for (let i = 0; i < 230; i++) { const a = rnd(6.283), c = Math.cos(a), s = Math.sin(a), r = rnd(1.02, 1.25), k = Math.pow(c ** 4 + s ** 4, -0.25); if (i < 70) o.position.set(c * k * 0.98 * r, 0.02, s * k * 0.76 * r); else { const q = Math.sqrt(rnd(1.25)); o.position.set((i % 2 ? 1.32 : -1.32) + c * q * 0.38, 0.32 * Math.sqrt(Math.max(0, 1 - q * q)) + 0.01, 0.05 + s * q * 0.68); } o.rotation.set(rnd(6), rnd(6), 0); o.scale.setScalar(rnd(0.02, 0.075)); o.updateMatrix(); clods.setMatrixAt(i, o.matrix); }
+    for (let i = 0; i < 230; i++) { const a = rnd(6.283), c = Math.cos(a), s = Math.sin(a), r = rnd(1.02, 1.25), k = Math.pow(c ** 4 + s ** 4, -0.25); if (i < 70) o.position.set(c * k * 0.98 * r, 0.02, s * k * 0.76 * r); else { const q = Math.sqrt(rnd(1.25)); o.position.set((i % 2 ? 1.5 : -1.5) + c * q * 0.52, 0.165 * Math.sqrt(Math.max(0, 1 - q * q)) + 0.005, 0.02 + s * q * 0.74); } o.rotation.set(rnd(6), rnd(6), 0); o.scale.setScalar(i < 70 ? rnd(0.015, 0.055) : 0.012 + 0.04 * Math.pow(Math.random(), 2.5)); o.updateMatrix(); clods.setMatrixAt(i, o.matrix); }
     clods.castShadow = true; clods.visible = false; site.add(clods); }
   const caller = fill(new THREE.Group(), 'caller'); caller.visible = false; scene.add(caller);
   const item = new THREE.Group(); item.visible = false; scene.add(item);
@@ -410,9 +411,9 @@ export async function createWorld(canvas, onProgress = () => {}) {
   const G = grade.uniforms; // ShaderPass keeps the material's own uniforms
 
   // --- framing per mode ---
-  const V = o => ({ u: 0, y: 1.42, f: 0, pitch: -0.2, yaw: 0, fov: 62, lamp: 10, moon: 2.6, hemi: 0.75, fog: 0.028, mist: 1, exp: 1.3, dawn: 0, rig: 1, reach: 2.75, red: 0, vig: 1, ...o });
+  const V = o => ({ u: 0, y: 1.42, f: 0, pitch: -0.2, yaw: 0, fov: 62, lamp: 10, moon: 2.6, hemi: 0.75, fog: 0.028, mist: 1, exp: 1.3, dawn: 0, rig: 1, slope: 1, reach: 2.75, red: 0, vig: 1, ...o });
   const VIEWS = {
-    title: V({ y: 1.95, pitch: -0.015, yaw: -0.02, fov: 54, rig: 0, lamp: 9, fog: 0.026, mist: 1.25, exp: 1.35 }), walk: V({}),
+    title: V({ y: 1.95, pitch: -0.015, yaw: 0.325, slope: 0, fov: 54, rig: 0, lamp: 9, fog: 0.026, mist: 1.25, exp: 1.35 }), walk: V({}),
     listen: V({ u: SITE_U, y: 1.5, f: 0.2, pitch: -0.25, lamp: 9, reach: 3.1 }), dig: V({ u: SITE_U, y: 1.75, f: 0.45, pitch: -0.36, rig: 0, lamp: 11, fov: 60 }),
     reveal: V({ u: SITE_U, y: 1.62, f: 0.35, pitch: -0.16, rig: 0, lamp: 7, moon: 2.2, fov: 54, vig: 1.15 }),
     finale: V({ u: SITE_U, y: 1.6, f: 0.2, pitch: -0.19, rig: 0, lamp: 8, mist: 1.5 }),
@@ -442,7 +443,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
     renderer, scene, camera, resize,
     setMode(m) {
       if (!VIEWS[m]) return; mode = m; view = VIEWS[m];
-      if (m === 'title' || m === 'dawn') S.stage = -1;
+      if (m === 'title' || m === 'dawn') { S.stage = -1; S.call = S.close = S.digT = 0; caller.visible = false; }
       if (S.siteOn && (m === 'listen' || m === 'dig' || m === 'reveal' || m === 'finale' || m === 'taken')) S.distT = S.siteP - SITE_AHEAD; // absorb any missed steps
       if (m === 'taken') { S.shake = 1; S.digT = 1; }
     },
@@ -452,7 +453,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
       S.ringT = 0; S.ringK = q === 'perfect' ? 1 : q === 'good' ? 0.6 : 0.22; U.uRingCol.value.copy(q === 'miss' ? DULL : VERD);
       U.uRing.value.x = coilPos.x; U.uRing.value.y = coilPos.z;
     },
-    setSignal(m, s = 0) { S.sigT = m ? s : 0; if (m) U.uSigCol.value.setHex(METAL[m] || METAL.silver); },
+    setSignal(m, s = 0) { S.sigT = m ? s : 0; if (m) U.uSigCol.value.setHex(METAL[m] || 0x6fe3c1); },
     beginSite(metal, kind = 'grave', stepsAhead = 5) {
       S.siteP = S.distT + SITE_AHEAD + PACE * stepsAhead; S.siteOn = true; S.siteRise = 0; S.digT = kind === 'open' ? 0.85 : 0; S.dig = 0; S.stage = -1; S.call = S.close = 0; caller.visible = false;
       swap(stone, kind === 'caller' ? 'grave_angel' : ['grave_round', 'grave_cross', 'grave_slab'][Math.floor(rnd(3))]);
@@ -483,7 +484,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
 
   api.render = (dt, s) => {
     const wall = performance.now(), ms = wall - last; last = wall; // adaptive resolution from wall-clock frame time
-    if (frames > 60 && ms < 200) { slow = slow * 0.97 + ms * 0.03; if (slow > 20 && pixelRatio > 0.65 && frames % 90 === 0) { pixelRatio = Math.max(0.65, pixelRatio * 0.85); slow = 14; resize(); } }
+    if (frames > 60 && ms < 200) { slow = slow * 0.97 + ms * 0.03; if (slow > 18.2 && pixelRatio > 0.65 && frames % 90 === 0) { pixelRatio = Math.max(0.65, pixelRatio * 0.85); slow = 14; resize(); } }
     dt = Math.min(0.05, Math.max(0, dt || 0)); now += dt; frames++;
     const beatPhase = s && s.beatPhase || 0, un = s && s.unrest || 0;
     const pulse = Math.exp(-beatPhase * 3.2); U.uBeat.value = pulse; U.uTime.value = now;
@@ -501,7 +502,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
     S.roll = damp(S.roll, -S.swing * 0.014 * cam.rig, 7, dt);
     const siteYaw = S.siteP > -90 && S.siteOn ? 1 - Math.min(1, Math.abs(cam.u - SITE_U)) : 0, sx = worldX(SITE_U, S.siteP), sz = S.dist - S.siteP;
     const faceSite = siteYaw > 0 ? -Math.atan2(sx - cam.u, 3.4) : 0;
-    camera.rotation.set(cam.pitch + pulse * 0.0015 + S.close * 0.05, cam.yaw + mix(-slope * 0.4, faceSite, siteYaw) - S.swing * 0.022 * cam.rig + drift * 0.025, S.roll + un * Math.sin(now * 0.7) * 0.012, 'YXZ');
+    camera.rotation.set(cam.pitch + pulse * 0.0015 + S.close * 0.05, cam.yaw + mix(-slope * 0.4 * cam.slope, faceSite, siteYaw) - S.swing * 0.022 * cam.rig + drift * 0.025, S.roll + un * Math.sin(now * 0.7) * 0.012, 'YXZ');
     if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(); sky.position.copy(camera.position);
 
@@ -524,10 +525,11 @@ export async function createWorld(canvas, onProgress = () => {}) {
     // scrolling props
     for (let i = 0; i < props.length; i++) {
       const q = props[i]; while (q.p < S.dist - q.back) q.p += q.span;
-      const near = q.clear && S.siteP > -90 && Math.abs(q.u - SITE_U) < 1.75 && q.p - S.siteP > -3.2 && q.p - S.siteP < 2.1;
+      const du = q.u - SITE_U, dp = q.p - S.siteP; // clear the plot, 2.3 m round its headstone, and the sightline behind it
+      const near = q.clear && S.siteP > -90 && ((Math.abs(du) < 1.9 && dp > -3.2 && dp < 2.1) || du * du + (dp - 1.25) * (dp - 1.25) < 5.3 || (dp > 0 && dp < 9 && Math.abs(worldX(q.u, q.p) - sx) < 1.35));
       q.sink = damp(q.sink, near ? 1 : 0, 6, dt); q.g.visible = q.sink < 0.97; q.g.position.set(worldX(q.u, q.p), hgt(q.u, q.p) - 0.04 - q.sink * q.h, S.dist - q.p);
     }
-    chapel.position.x = 6.2 - Math.sin(S.dist * 0.02) * 1.2;
+    chapel.position.x = 6.2 + (1 - cam.slope) * 2.4 - Math.sin(S.dist * 0.02) * 1.2;
     winGlow.position.set(chapel.position.x + 0.1, 3.4, -34.5); winGlow.material.opacity = (0.34 + pulse * 0.05 + 0.03 * Math.sin(now * 9)) * S.dim * (1 - D * 0.8);
 
     // detector: whips to the pressed side in 0.18 s, overshoots, then floats there until the next press
@@ -553,7 +555,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
       S.siteRise = damp(S.siteRise, 1, 4.5, dt); S.dig = damp(S.dig, S.digT, 4, dt);
       site.position.set(sx, 0, sz); stone.position.y = -(1 - S.siteRise) * 2.3;
       const sq = Math.sqrt(S.dig); pit.visible = S.dig > 0.02; pit.scale.y = 0.25 + S.dig * 1.1; clods.visible = S.dig > 0.12; clods.scale.y = 0.15 + S.dig * 0.95;
-      for (let i = 0; i < 2; i++) mounds[i].scale.set(0.06 + 0.36 * sq, 0.01 + 0.4 * S.dig, 0.1 + 0.68 * sq);
+      for (let i = 0; i < 2; i++) mounds[i].scale.set(0.06 + (0.5 + i * 0.08) * sq, 0.01 + (0.21 - i * 0.03) * S.dig, 0.1 + (0.72 + i * 0.1) * sq);
       U.uPit.value.set(SITE_U, S.siteP, 0.95, 0.72); U.uSink.value = S.dig > 0.02 ? Math.min(1, 0.12 + S.dig) : 0;
     } else { U.uPit.value.y = -99; U.uSink.value = 0; }
 
@@ -577,8 +579,8 @@ export async function createWorld(canvas, onProgress = () => {}) {
       S.itemT = Math.min(6, S.itemT + dt * (S.itemOn ? 1 : -9)); if (S.itemT < 0) { item.visible = false; S.itemT = 0; }
       const r = 1 - Math.pow(1 - clamp(S.itemT / 1.3), 3); v1.set(-0.3, 0.14, -1.95).applyMatrix4(camera.matrixWorld); v2.set(sx, -0.8, sz); item.position.lerpVectors(v2, v1, r); item.position.y += Math.sin(now * 1.3) * 0.015;
       item.scale.setScalar(0.25 + 0.43 * r); item.rotation.set(0.12 * Math.sin(now * 0.6) + 0.12, now * 0.8, 0.12);
-      key.position.copy(item.position); key.position.x -= 0.7; key.position.y += 0.7; key.position.z += 0.9; key.intensity = 5 * r * flick; rim.position.copy(item.position); rim.position.x += 0.7; rim.position.y += 0.5; rim.position.z -= 0.8; rim.intensity = 4.5 * r;
-      moteU.uSpark.value = r; moteU.uAt.value.copy(item.position); itemGlow.position.copy(item.position); itemGlow.position.z -= 0.5; itemGlow.material.opacity = 0.16 * r + 0.03 * pulse;
+      key.position.copy(item.position); key.position.x -= 0.7; key.position.y += 0.7; key.position.z += 0.9; key.intensity = 1.7 * r * flick; rim.position.copy(item.position); rim.position.x += 0.7; rim.position.y += 0.5; rim.position.z -= 0.8; rim.intensity = 1.6 * r;
+      moteU.uSpark.value = r; moteU.uAt.value.copy(item.position); itemGlow.position.copy(item.position); itemGlow.position.z -= 0.5; itemGlow.material.opacity = 0.07 * r + 0.02 * pulse;
     } else {
       moteU.uSpark.value = 0; itemGlow.material.opacity = 0; key.intensity = 0;
       if (caller.visible) { rim.position.copy(caller.position); rim.position.y += 1.2; rim.position.x -= 0.9; rim.position.z += 0.7; rim.intensity = 2.2 * S.call - 0.9 * S.close; } else rim.intensity = 0;
@@ -600,6 +602,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
 
     // post
     S.flash = damp(S.flash, 0, 7, dt); G.uFA.value = S.flash * 0.5; G.uT.value = now % 10; G.uUn.value = damp(G.uUn.value, un, 3, dt); G.uExp.value = cam.exp * mix(0.85, 1, S.dim); G.uVig.value = cam.vig * (1 + un * 0.35 + (1 - S.dim) * 0.4);
+    renderer.shadowMap.needsUpdate = (frames & 1) === 1; // half-rate shadows: invisible at this pace, big saving
     composer.render(dt);
   };
   window.addEventListener('resize', resize);

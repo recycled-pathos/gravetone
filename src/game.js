@@ -236,7 +236,9 @@ async function reveal(site, acc) {
   ui.setOrder(order()); ui.setBook(null);
   ui.itemCard({ name: site.name, metal: site.metal, condition: cond, value: site.metal === 'iron' ? 'Nothing she would pay for' : `${value} guineas`, text: site.text });
   await sleep(700); prompt('<k>SPACE</k> to walk on'); await spaceKey();
-  ui.itemCard(null); prompt(null); world.hideItem(); world.endSite();
+  ui.itemCard(null); prompt(null); world.hideItem();
+  if (S.unrest >= 1) throw TAKEN;           // the pit must still be there for that ending
+  world.endSite();
 }
 const have = m => S.finds.filter(f => f.metal === m).length;
 const order = () => ORDER.map(o => ({ ...o, have: Math.min(o.need, have(o.metal)) }));
@@ -325,7 +327,6 @@ async function run() {
         continue;
       }
       const acc = await dig(site, i); await untilBeat(S.beat + 0.5); await reveal(site, acc);
-      if (S.unrest >= 1) throw TAKEN;
     }
     kind = await finale();
   } catch (e) { if (e !== TAKEN) throw e; kind = 'taken'; }

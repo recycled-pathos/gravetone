@@ -12,7 +12,7 @@ const SCENES = {
   listen: { drone: .24, pad: .05, kick: .3,  groove: 0,   bass: 0,   box: 0,   bell: 0,  choir: 0,   wind: .22 },
   dig:    { drone: .28, pad: .22, kick: .85, groove: .55, bass: .6,  box: 0,   bell: 0,  choir: 0,   wind: .25 },
   reveal: { drone: .4,  pad: .75, kick: 0,   groove: 0,   bass: .5,  box: .75, bell: 0,  choir: .18, wind: .3 },
-  finale: { drone: .6,  pad: 0,   kick: .6,  groove: 0,   bass: 0,   box: .3,  bell: .7, choir: .6,  wind: .7 },
+  finale: { drone: .6,  pad: 0,   kick: .6,  groove: 0,   bass: 0,   box: .3,  bell: .7, choir: .32,  wind: .7 },
   dawn:   { drone: .3,  pad: .85, kick: .3,  groove: .15, bass: .75, box: .75, bell: .6, choir: .32, wind: .3 },
 };
 // bass root, pad voicing (close voice leading), music-box figure [16th, midi]

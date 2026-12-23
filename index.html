@@ -7,13 +7,21 @@
 <meta name="description" content="A rhythm game about metal detecting in a churchyard. Listen before you dig.">
 <meta name="theme-color" content="#07090c">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M7 30V13a9 9 0 0 1 18 0v17z' fill='%238fa3ad'/><circle cx='16' cy='15' r='4.5' fill='none' stroke='%23ffb45a' stroke-width='2'/></svg>">
-<link rel="stylesheet" href="./style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}</script>
+<script>
+// GitHub Pages lets browsers reuse files for 10 minutes. Stamp our own code per minute so a reload always runs the latest build.
+{
+  const v = '?v=' + Math.floor(Date.now() / 60000), at = p => new URL(p, document.baseURI).href;
+  const imports = { three: at('vendor/three/three.module.js'), 'three/addons/': at('vendor/three/addons/') };
+  for (const m of ['game', 'audio', 'world', 'ui', 'shop', 'content', 'transport']) imports[at(`src/${m}.js`)] = at(`src/${m}.js`) + v;
+  const map = document.createElement('script'); map.type = 'importmap'; map.textContent = JSON.stringify({ imports }); document.head.append(map);
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'style.css' + v; document.head.append(css);
+}
+</script>
 </head>
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
 <noscript>GRAVETONE needs JavaScript and WebGL.</noscript>
-<script type="module" src="./src/game.js"></script>
+<script type="module">import './src/game.js';</script>
 </body>
 </html>

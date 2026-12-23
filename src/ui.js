@@ -313,7 +313,7 @@ export function createUI(root) {
   <div class="g-title"><div class="in"><h1>GRAVETONE</h1>
     <svg viewBox="0 0 1000 50" preserveAspectRatio="none" aria-hidden="true"><path class="rule" vector-effect="non-scaling-stroke" d="M0 25H1000"/><path class="wave" vector-effect="non-scaling-stroke" d="M0 25H250l8-10 10 24 12-34 11 30 9-10H560l7-6 9 14 10-20 9 18 7-6H1000"/></svg>
     <p class="tag">Listen before you dig.</p><p class="go">Press <k>SPACE</k></p></div>
-    <div class="foot"><span>Headphones recommended</span><span>Keyboard only: <k>←</k><k>→</k><k>SPACE</k></span></div></div>
+    <div class="foot"><span>Headphones recommended</span><span>Keyboard only: <k>←</k><k>→</k><k>↑</k><k>SPACE</k></span></div></div>
   <div class="g-load">Lighting the lanterns<span></span></div>
   <div class="g-fade"></div><div class="g-res"></div>`;
   const $ = (s) => root.querySelector(s);

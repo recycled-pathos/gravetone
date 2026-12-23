@@ -21,7 +21,7 @@ let world;
 const S = {
   phase: 'load', beat: 0, unrest: 0, unrestShown: 0, metal: null, signal: 0, notes: [], barStart: 0, dial: 'hidden',
   parity: 0, judged: -1, progress: 0, target: 0, sweepQ: 0, combo: 0, maxCombo: 0, walkFrom: 0,
-  stats: { perfect: 0, good: 0, miss: 0, wrong: 0 }, finds: [], keen: 0, ironDug: 0, played: [], leave: 0, passed: 0,
+  stats: { perfect: 0, good: 0, miss: 0, wrong: 0 }, finds: [], keen: 0, ironDug: 0, played: [], swings: 0, passed: 0,
 };
 
 // ---------- time ----------
@@ -64,7 +64,7 @@ function singBar(bar, notes, metal, { gain = 1, visual = true, pan = 0, tint = m
 const fresh = (notes, state = 'hidden') => notes.map(n => ({ ...n, state }));
 
 // ---------- input ----------
-const KEYS = { ArrowLeft: 0, KeyA: 0, KeyF: 0, ArrowRight: 1, KeyD: 1, KeyJ: 1, Space: 2, Enter: 2 };
+const KEYS = { ArrowLeft: 0, KeyA: 0, KeyF: 0, ArrowRight: 1, KeyD: 1, KeyJ: 1, Space: 2, Enter: 2, ArrowUp: 3, KeyW: 3 };
 let paused = false, started = false;
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -119,11 +119,13 @@ function pressSweep(dir, b) {
   }
   audio.setSweepQuality(S.sweepQ);
 }
+const choice = (line, nudge) => `<em>${line}</em><br><span class="choice${nudge ? ' nudge' : ''}"><span><k>SPACE</k> Dig here</span><span><k>↑</k> Walk on</span></span>`;
 function pressListen(k, b) {
   if (S.decision) return;
   if (k === 2) { S.decision = 'dig'; audio.sfx('uiConfirm'); return; }
-  const dir = k ? 1 : -1; world.sweep(dir, 'good'); audio.sweep(dir, 'good', audio.ctx.currentTime);
-  if (++S.leave >= 2) S.decision = 'leave';
+  if (k === 3) { S.decision = 'leave'; audio.sfx('uiMove'); return; }
+  world.sweep(k ? 1 : -1, 'good');                                 // swinging here only moves the coil: walking momentum must never make the choice
+  if (++S.swings === 3) prompt(choice('You have stopped. Dig, or leave it?', true));
 }
 function pressAnswer(k, b) {
   const rel = n => secs(b - (S.barStart + n.pos * 4));
@@ -156,10 +158,11 @@ async function walk(site, first, line) {
   if (first) prompt('Swing on the beat: <k>←</k> then <k>→</k>. Good swings carry you forward.');
   let bled = 0, bar = nextBar(1), placed = false;
   while (S.progress < S.target && S.beat - S.walkFrom < 96) {
-    await until(() => S.beat >= bar - 0.6 || S.progress >= S.target);
+    await until(() => S.beat >= bar - 0.6 || S.progress >= S.target || (!placed && S.target - S.progress <= 5));
     const left = S.target - S.progress;
-    if (first && S.progress >= 4 && S.prompt) prompt(null);
-    if (left <= 5 && !placed) { placed = true; if (line) note(line, 4000); world.beginSite(site.metal, site.kind || 'grave', Math.max(0, left)); }
+    if (first && S.progress >= 4 && !placed && S.prompt) prompt(null);
+    if (!first && !S.progress && S.beat - S.walkFrom > 5 && !S.prompt) note('Walk on the beat: <k>←</k> <k>→</k>', 5000);
+    if (left <= 5 && !placed) { placed = true; note(line || 'Something underfoot. Nearly there.', 4000); world.beginSite(site.metal, site.kind || 'grave', Math.max(0, left)); }
     if (left <= 5 && S.beat >= bar - 0.6) { bled++; audio.setSignal(site.metal, 0.25 * bled, 0); singBar(bar, METALS[site.metal].motif, site.metal, { gain: 0.22 * Math.min(2, bled), visual: false }); }
     if (S.beat >= bar - 0.6) bar += 4;
   }
@@ -169,9 +172,11 @@ async function walk(site, first, line) {
 
 async function listen(site, first) {
   audio.setScene('listen'); world.setMode('listen'); S.metal = site.metal; S.signal = 0.7; world.setSignal('unknown', 0.8); audio.setSignal(site.metal, 0.7, 0);
-  S.dial = 'listen'; S.decision = null; S.leave = 0; ui.setBook(book());
-  let bar = nextBar(0.6), loops = 0;
-  prompt(first ? 'Listen. Silver limps, iron marches. <k>SPACE</k> dig &nbsp; <k>←</k><k>→</k> walk on' : '<k>SPACE</k> dig &nbsp; <k>←</k><k>→</k> walk on');
+  S.dial = 'listen'; S.decision = null; S.swings = 0; S.notes = []; ui.setBook(book());
+  // arrival: a bell, a flare from the coil, and the music drops away
+  audio.sfx('bell', T.beatToTime(Math.ceil(S.beat + 0.1))); world.flash('#6fe3c1', 0.3); world.sweep(1, 'perfect');
+  let bar = nextBar(0.6), loops = 0; S.barStart = bar;
+  prompt(choice(first ? 'Stop and listen. Silver limps, iron marches.' : site.metal === 'bone' ? 'Something is awake here.' : 'Something is buried here. What is it?'));
   S.phase = 'listen';
   while (!S.decision) {
     await until(() => S.beat >= bar - 0.5 || S.decision);
@@ -207,7 +212,7 @@ async function answerBar(bar, notes, { memory = false } = {}) {
 
 async function dig(site, idx) {
   audio.setScene('dig'); audio.sfx('digOpen'); world.setMode('dig');
-  let bar = nextBar(1.5), sum = 0; const R = site.rounds;
+  let bar = nextBar(1.5), sum = 0; const R = site.rounds; S.dial = 'call'; S.barStart = bar; // needle waits at the left for the first bar
   if (idx === 0) prompt('It sings, then you answer. <k>←</k> low &nbsp; <k>→</k> high');
   else if (site.ghosts && !S.ghostTaught) { S.ghostTaught = true; prompt('Not every note is the metal’s. Leave the red ones unanswered.'); }
   for (let r = 0; r < R.length; r++) {
@@ -365,7 +370,7 @@ function bot(now) {
   const bad = AUTO === 'bad', j = () => (bad ? (Math.random() - 0.5) * 0.5 : (Math.random() - 0.5) * 0.05);
   if (keyWait) { if (!botWait) botWait = now + 1500; else if (now > botWait + (window.__gt.result ? 15000 : 0)) { botWait = 0; press(2, now); } return; }
   if (S.phase === 'sweep') { const n = Math.round(S.beat); if (S.beat >= n && n > botBeat && n > S.judged) { botBeat = n; if (!bad || Math.random() < 0.7) pressSweep(sideOf(n), n + j()); } }
-  else if (S.phase === 'listen') { if (!botListen) botListen = S.beat + 6; else if (S.beat > botListen) { botListen = 0; if (S.metal === 'iron' && !bad) { pressListen(0, S.beat); pressListen(1, S.beat); } else pressListen(2, S.beat); } }
+  else if (S.phase === 'listen') { if (!botListen) botListen = S.beat + 6; else if (S.beat > botListen) { botListen = 0; if ((S.metal === 'iron' && !bad) || (S.metal === 'bone' && AUTO === 'walk')) pressListen(3, S.beat); else pressListen(2, S.beat); } }
   else if (S.phase === 'answer') { for (const n of S.notes) if (!n.done && !n.bot && (!n.ghost || bad) && S.beat >= S.barStart + n.pos * 4) { n.bot = true; if (!bad || Math.random() < 0.6) pressAnswer(n.voice, S.barStart + n.pos * 4 + j()); } }
   else if (S.phase === 'hush' && bad && S.beat > S.barStart + 1) press(0, now);
   else if (S.phase === 'free') { const s = Math.round((S.beat - S.barStart) * 4); if ([0, 3, 6, 10, 12].includes(s)) pressFree(s % 2, S.barStart + s / 4); }

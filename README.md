@@ -11,11 +11,11 @@ A keyboard-only rhythm game about metal detecting in a churchyard. One night, ab
 | | |
 |---|---|
 | **Sweep** | Swing the detector left and right on the beat. Good swings carry you forward and fill out the music. |
-| **Listen** | Every buried metal sings its own rhythm. Silver limps, iron marches. Work out what it is by ear, then dig or walk on. |
+| **Listen** | Every buried metal sings its own rhythm. Silver limps, iron marches. Work out what it is by ear, then dig (`SPACE`) or walk on (`↑`). |
 | **Answer** | Digging is call and response: it sings a bar, you play it back. How well you play decides what condition the find comes up in. |
 | **Leave the red notes** | Some notes are not the metal's. |
 
-Keys: `←` `→` `SPACE` (or `A` `D`). `Esc` pauses, `M` mutes.
+Keys: `←` `→` `↑` `SPACE` (or `A` `D` `W`). `Esc` pauses, `M` mutes.
 
 ## Running it
 

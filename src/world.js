@@ -414,7 +414,7 @@ export async function createWorld(canvas, onProgress = () => {}) {
   const V = o => ({ u: 0, y: 1.42, f: 0, pitch: -0.2, yaw: 0, fov: 62, lamp: 10, moon: 2.6, hemi: 0.75, fog: 0.028, mist: 1, exp: 1.3, dawn: 0, rig: 1, slope: 1, reach: 2.75, red: 0, vig: 1, ...o });
   const VIEWS = {
     title: V({ y: 1.95, pitch: -0.015, yaw: 0.325, slope: 0, fov: 54, rig: 0, lamp: 9, fog: 0.026, mist: 1.25, exp: 1.35 }), walk: V({}),
-    listen: V({ u: SITE_U, y: 1.5, f: 0.2, pitch: -0.25, lamp: 9, reach: 3.1 }), dig: V({ u: SITE_U, y: 1.75, f: 0.45, pitch: -0.36, rig: 0, lamp: 11, fov: 60 }),
+    listen: V({ u: SITE_U, y: 1.5, f: 0.2, pitch: -0.25, lamp: 9, reach: 3.1, fov: 55, vig: 1.3 }), dig: V({ u: SITE_U, y: 1.75, f: 0.45, pitch: -0.36, rig: 0, lamp: 11, fov: 60 }),
     reveal: V({ u: SITE_U, y: 1.62, f: 0.35, pitch: -0.16, rig: 0, lamp: 7, moon: 2.2, fov: 54, vig: 1.15 }),
     finale: V({ u: SITE_U, y: 1.6, f: 0.2, pitch: -0.19, rig: 0, lamp: 8, mist: 1.5 }),
     dawn: V({ y: 1.7, pitch: -0.03, fov: 58, rig: 0, lamp: 0.6, moon: 3.6, hemi: 1.9, fog: 0.024, mist: 1.1, exp: 1.05, dawn: 1, vig: 0.6 }),

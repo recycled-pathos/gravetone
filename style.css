@@ -131,3 +131,11 @@ html,body{margin:0;height:100%;background:var(--ink);overflow:hidden}
   #ui *,#ui *:before,#ui *:after{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}
   .g-title h1:after{background-position:34% 0}
 }
+
+/* the dig / walk-on decision: two equal options, larger than ordinary prompts */
+.g-prompt em{font-size:1.02em;opacity:.92}
+.choice{display:inline-flex;gap:calc(var(--u)*2.6);font-family:var(--fell);font-size:1.32em;line-height:1.9}
+.g-prompt:has(.choice){background:radial-gradient(ellipse 24em 4.6em at 50% 52%,rgba(7,9,12,.78),rgba(7,9,12,.5) 55%,transparent)}
+.choice.nudge{animation:g-nudge .5s ease-out 2}
+@keyframes g-nudge{0%,100%{transform:none;filter:none}35%{transform:scale(1.09);filter:brightness(1.35) drop-shadow(0 0 .5em #ffb45a)}}
+@media (prefers-reduced-motion:reduce){.choice.nudge{animation:none;text-decoration:underline}}

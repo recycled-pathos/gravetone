@@ -35,6 +35,9 @@ MATS = {
  'gem':     ((.32,.008,.03), .04, .1, (.35,.0,.02), .12, 'flat'),
  'window':  ((.9,.45,.12), .4, 0, (1,.48,.13), 5, 'flat'),
  'flame':   ((1,.7,.3), .5, 0, (1,.55,.16), 9, 'flat'),
+ 'moonsilver':((.62,.565,.855), .2, 1, None, 0, 'metal'),
+ 'gem_moon':((.485,.371,1), .1, 0, (.485,.371,1), 3, 'flat'),
+ 'rune':    ((.485,.371,1), .4, 0, (.485,.371,1), 4, 'flat'),
  'glass':   ((.95,.75,.45), .08, 0, (1,.5,.15), .25, 'glass'),
 }
 def mat(n):
@@ -836,7 +839,47 @@ def item_tooth():
     # wider than tall: fit the largest side to ~1.15
     o=PARTS[0]; d=max(o.dimensions); k=1.15/d; bpy.context.view_layer.update(); xs=[v.co.x for v in o.data.vertices]; k=1.15/(max(xs)-min(xs)); o.data.transform(S(k,k,k))
 
-NAMES='item_locket item_nail item_ring item_bell item_thimble item_key item_tooth detector lantern trowel caller grave_cross grave_round grave_slab grave_obelisk grave_angel grave_broken tree_a tree_b fence lychgate chapel'.split()
+def item_gravetone():
+    ms='moonsilver'; zc=-.05; H=.67; Rr=.2
+    def prong(s): return V((Rr+.25*s*s-.33*s**3,0,zc+H*s))
+    def hw(s): return .054-.026*s
+    pts=[(prong(1-i/18),hw(1-i/18)) for i in range(18)]
+    pts+=[(V((Rr*cos(a),0,zc-Rr*sin(a))),.054+.012*sin(a)) for a in (pi*i/20 for i in range(21))]
+    pts+=[(V((-q.x,0,q.z)),w) for q,w in ((prong(i/18),hw(i/18)) for i in range(1,19))]
+    tip=prong(1)+V((-.012,0,.035)); pts=[(tip,.010)]+pts+[(V((-tip.x,0,tip.z)),.010)]
+    bm=bmesh.new(); rows=[]
+    for i,(p,w) in enumerate(pts):
+        t=(pts[min(i+1,len(pts)-1)][0]-pts[max(i-1,0)][0]).normalized(); n=V((t.z,0,-t.x)); c=w*.68
+        rows.append([bm.verts.new(p+n*a+V((0,b,0))) for a,b in((w,c),(c,w),(-c,w),(-w,c),(-w,-c),(-c,-w),(c,-w),(w,-c))])
+    for A,B in zip(rows,rows[1:]):
+        for k in range(8): bm.faces.new((A[k],A[(k+1)%8],B[(k+1)%8],B[k]))
+    bm.faces.new(rows[0]); bm.faces.new(rows[-1]); add_bm(bm,ms)
+    # runes: a stave with alternating slanted strokes, front and back
+    for sx in(-1,1):
+        for fy in(-1,1):
+            for i in range(8):
+                s=.07+i*.115; p=prong(s); w=hw(s); d=prong(s+.02)-prong(s-.02); lean=math.atan2(d.x,d.z)*sx
+                m=T(p.x*sx,fy*w,p.z)@R(lean,'Y')
+                box(.011,.010,.052,'rune',m)
+                for j in((1,-1),(1,),(-1,),(1,1))[i%4]:
+                    z=.012*(1 if j>0 else -1); box(w*.85,.010,.010,'rune',m@T(0,0,z)@R(.6*j*sx,'Y'))
+    # iron rivets round the yoke
+    for a in(.35,.85,pi/2,pi-.85,pi-.35):
+        for fy in(-1,1): ball(.019,'iron',T(Rr*cos(a),fy*(.054+.012*sin(a)),zc-Rr*sin(a))@S(1,.7,1),2)
+    # stem: collars and pointed finial
+    lathe([(0,-.285),(.07,-.285),(.078,-.295),(.078,-.31),(.066,-.32),(.044,-.328),(.040,-.345),(.040,-.43),(.05,-.44),(0,-.44)],ms,24)
+    lathe([(.040,-.342),(.056,-.348),(.062,-.36),(.056,-.372),(.040,-.378)],'gold',24)
+    lathe([(.040,-.395),(.054,-.400),(.058,-.41),(.054,-.42),(.040,-.425)],'bronze',24)
+    lathe([(0,-.43),(.06,-.434),(.07,-.446),(.07,-.458),(.058,-.468),(0,-.47)],'gold',24)
+    lathe([(0,-.465),(.036,-.468),(.034,-.485),(.055,-.505),(.056,-.525),(.040,-.56),(.018,-.605),(0,-.645)],ms,8)
+    # floating crystal
+    lathe([(0,.03),(.085,.17),(.085,.23),(0,.40)],'gem_moon',6,R(.3,'Z'))
+    # interlocked orbit rings
+    torus(.36,.017,'gold',T(0,.03,.17)@R(.42,'Y')@R(.30,'X'),56,8)
+    torus(.36,.017,'bronze',T(0,-.03,.17)@R(-.42,'Y')@R(.30,'X'),56,8)
+    finish('item_gravetone',ao=.08,sharp=30)
+
+NAMES='item_gravetone item_locket item_nail item_ring item_bell item_thimble item_key item_tooth detector lantern trowel caller grave_cross grave_round grave_slab grave_obelisk grave_angel grave_broken tree_a tree_b fence lychgate chapel'.split()
 def main():
     args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
     for n in args or NAMES:

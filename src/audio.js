@@ -12,6 +12,7 @@ const SCENES = {
   listen: { drone: .24, pad: .05, kick: .3,  groove: 0,   bass: 0,   box: 0,   bell: 0,  choir: 0,   wind: .22 },
   dig:    { drone: .28, pad: .22, kick: .85, groove: .55, bass: .6,  box: 0,   bell: 0,  choir: 0,   wind: .25 },
   reveal: { drone: .4,  pad: .75, kick: 0,   groove: 0,   bass: .5,  box: .75, bell: 0,  choir: .18, wind: .3 },
+  boss:   { drone: .45, pad: .4,  kick: 1,   groove: .8,  bass: .95, box: .4,  bell: .6, choir: .36, wind: .3 },
   finale: { drone: .6,  pad: 0,   kick: .6,  groove: 0,   bass: 0,   box: .3,  bell: .7, choir: .32,  wind: .7 },
   dawn:   { drone: .3,  pad: .85, kick: .3,  groove: .15, bass: .75, box: .75, bell: .6, choir: .32, wind: .3 },
 };
@@ -29,7 +30,7 @@ const MAJOR = [
   { root: 33, fifth: 40, pad: [52, 57, 61, 64], box: [[0, 81], [4, 76], [8, 73], [12, 76]] },
 ];
 const SWING = [0, .29, .5, .79];   // swung 16ths; 8ths stay straight so metals' rhythms always sit on the grid
-const METAL_F = { silver: 587.33, iron: 146.83, gold: 293.66, bronze: 220, bone: 174.61, ghost: 155.56 };
+const METAL_F = { silver: 587.33, iron: 146.83, gold: 293.66, bronze: 220, bone: 174.61, moon: 293.66, ghost: 155.56 };
 
 export function createAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -270,7 +271,11 @@ export function createAudio() {
       if (s === 0 && bar % 8 === 0) toll(t, 50, .5);
     } else if (scene === 'listen') {
       if (s === 0) kick(t, .8); else if (sub === 0) kick(t, .3);
-    } else if (scene === 'dig') {
+    } else if (scene === 'dig' || scene === 'boss') {
+      if (scene === 'boss') {                                // the last dig drives: off-beat kicks and an eighth-note bass
+        if (s === 6 || s === 14) kick(t, .5); if (s === 4 || s === 12) stone(t, .5);
+        if (sub === 2) pluck(t, ch.root + (s === 14 ? 7 : 12), .3, .14); if (s === 0 && bar % 4 === 0) toll(t, 50, .6);
+      }
       if (sub === 0) { kick(t, beat === 0 ? .85 : .55); tick(t, beat === 0 ? .5 : .32); pluck(t, beat === 0 ? ch.root : ch.root + (beat === 2 ? 12 : 0), beat === 0 ? .6 : .32, .2); }
       else if (sub === 2) gravel(t, .09, beat % 2 ? .3 : -.3, 4200, .04);
     } else if (scene === 'title') {
@@ -313,6 +318,7 @@ export function createAudio() {
 
   // ---------- the metals ----------
   function note(metal, voice = 0, time, opts) {
+    if (metal === 'moon') { const g = opts?.gain ?? 1; note('silver', voice, time, { ...opts, gain: g * .75 }); note('gold', voice, time, { ...opts, gain: g * .7 }); return; }
     const { gain = 1, player = false } = opts || {}, hi = voice ? 1 : 0;
     const pan = opts && Number.isFinite(opts.pan) ? opts.pan : (hi ? .22 : -.22);
     const t = at(time), k = player ? .6 : 1;                 // player: closer, drier, shorter

@@ -1,5 +1,5 @@
 // GRAVETONE UI: DOM overlay plus one canvas gauge. Never handles keys.
-const METAL = { silver: '#cfe3f2', iron: '#a8968a', gold: '#ffc65a', bronze: '#d9934c', bone: '#e8dfc8', ghost: '#c8402f' };
+const METAL = { silver: '#cfe3f2', iron: '#a8968a', gold: '#ffc65a', bronze: '#d9934c', bone: '#e8dfc8', moon: '#c4b2ff', ghost: '#c8402f' };
 const SIGNAL = '#6fe3c1', AMBER = '#ffb45a', WRONG = '#ff5a44', BONE = '#e8dfc8';
 const TAU = Math.PI * 2;
 const num = (v, d = 0) => (Number.isFinite(+v) && v !== null ? +v : d);
@@ -399,7 +399,7 @@ export function createUI(root) {
       if (!r) return;
       const rank = String(r.rank ?? '');
       el.res.innerHTML = `<div class="page"><div class="l"><h2>${esc(r.title)}</h2><p class="b">${esc(r.body)}</p>${r.ending ? `<p class="e">${esc(r.ending)}</p>` : ''}</div>
-        <div class="r${r.rows?.length > 7 ? ' many' : ''}">${(Array.isArray(r.rows) ? r.rows : []).filter(Array.isArray).map(([a, b]) => `<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}${rank ? `<div class="stamp${rank.length < 3 ? ' one' : ''}"><span>${esc(rank)}</span></div>` : ''}</div></div><p class="again"><k>SPACE</k> to walk again</p>`;
+        <div class="r${r.rows?.length > 7 ? ' many' : ''}">${(Array.isArray(r.rows) ? r.rows : []).filter(Array.isArray).map(([a, b]) => `<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}${rank ? `<div class="stamp${rank.length < 3 ? ' one' : ''}"><span>${esc(rank)}</span></div>` : ''}</div></div><p class="again"><k>SPACE</k> to the shop</p>`;
     },
     fade(to, ms = 600, col = '#07090c') {
       ms = Math.max(0, num(ms, 600)); const v = clamp(to);

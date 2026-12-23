@@ -7,7 +7,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-const METAL = { silver: 0xcfe3f2, iron: 0xb08a72, gold: 0xffc65a, bronze: 0xe0964a, bone: 0xe8dfc8, ghost: 0xc8402f, unknown: 0x6fe3c1 };
+const METAL = { silver: 0xcfe3f2, iron: 0xb08a72, gold: 0xffc65a, bronze: 0xe0964a, bone: 0xe8dfc8, moon: 0xb9a4ff, ghost: 0xc8402f, unknown: 0x6fe3c1 };
 const SITE_U = 1.5, SITE_AHEAD = 3.7, PACE = 0.72;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -95,6 +95,7 @@ function fallbacks(M) {
     item_ring: () => grp(mesh(new THREE.TorusGeometry(0.36, 0.07, 16, 48), M.gold), mesh(new THREE.OctahedronGeometry(0.13), M.silver, 0, 0.47)),
     item_bell: () => grp(lathe([[0.42, -0.45], [0.33, -0.3], [0.26, 0], [0.18, 0.16], [0, 0.2]], M.bronze), cyl(0.05, 0.06, 0.35, M.bark, 0, 0.36)),
     item_key: () => grp(mesh(new THREE.TorusGeometry(0.17, 0.045, 10, 28), M.rust, 0, 0.33), cyl(0.04, 0.04, 0.68, M.rust, 0, -0.15), box(0.22, 0.16, 0.05, M.rust, 0.12, -0.38)),
+    item_gravetone: () => grp(box(0.1, 0.8, 0.12, M.silver, -0.2, 0.2), box(0.1, 0.8, 0.12, M.silver, 0.2, 0.2), box(0.5, 0.1, 0.12, M.silver, 0, -0.2), cyl(0.05, 0.03, 0.4, M.gold, 0, -0.42)),
     item_tooth: () => grp(mesh(new THREE.TorusGeometry(0.38, 0.1, 10, 24, Math.PI), M.bone, 0, -0.1, 0, Math.PI / 2), box(0.1, 0.18, 0.1, M.gold, 0, 0, 0.38)),
     caller: () => grp(lathe([[0.5, 0], [0.42, 0.5], [0.36, 0.95], [0.3, 1.2], [0.13, 1.36], [0.16, 1.5], [0.15, 1.62], [0, 1.74]], M.shroud),
       cyl(0.03, 0.07, 0.75, M.shroud, -0.3, 1.1, 0.3, 1.2, 0, 0.2), cyl(0.03, 0.07, 0.75, M.shroud, 0.3, 1.1, 0.3, 1.2, 0, -0.2), mesh(new THREE.SphereGeometry(0.03, 8, 8), M.dark, -0.055, 1.56, 0.14), mesh(new THREE.SphereGeometry(0.03, 8, 8), M.dark, 0.055, 1.56, 0.14)),
@@ -120,7 +121,7 @@ function mergeByMaterial(root) {
 
 const FIT = { grave_cross: 1.6, grave_round: 1.15, grave_slab: 1.05, grave_obelisk: 2.3, grave_angel: 2.2, grave_broken: 0.8, chapel: 13, tree_a: 6.6, tree_b: 5.6, fence: 1.35, lychgate: 3.6, lantern: 0.36, caller: 1.8 };
 const NAMES = ['grave_cross', 'grave_round', 'grave_slab', 'grave_obelisk', 'grave_angel', 'grave_broken', 'chapel', 'tree_a', 'tree_b', 'fence', 'lychgate', 'lantern', 'detector', 'trowel',
-  'item_locket', 'item_nail', 'item_ring', 'item_bell', 'item_thimble', 'item_key', 'item_tooth', 'caller'];
+  'item_locket', 'item_nail', 'item_ring', 'item_bell', 'item_thimble', 'item_key', 'item_tooth', 'item_gravetone', 'caller'];
 
 export async function createWorld(canvas, onProgress = () => {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
